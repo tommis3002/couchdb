@@ -6,6 +6,8 @@ import (
 	"os"
 	"testing"
 	"time"
+
+	"github.com/spf13/viper"
 )
 
 func getTestClient(t *testing.T) *Client {
@@ -45,6 +47,34 @@ func TestClient_Ping(t *testing.T) {
 	err := client.Ping(context.Background())
 	if err != nil {
 		t.Fatalf("Ping failed: %v", err)
+	}
+}
+
+// Test viper configuration handling logic natively
+func TestConfiguration_Viper(t *testing.T) {
+	v := viper.New()
+	v.Set("couchdb.url", "http://127.0.0.1:5984")
+	v.Set("couchdb.username", "admin")
+	v.Set("couchdb.password", "admin")
+
+	sub := v.Sub("couchdb")
+	if sub == nil {
+		t.Fatal("expected couchdb sub-viper to be populated")
+	}
+
+	client, err := NewClientFromViper(sub)
+	if err != nil {
+		t.Fatalf("failed to build client from viper: %v", err)
+	}
+
+	if client.BaseURL != "http://127.0.0.1:5984" {
+		t.Errorf("expected URL http://127.0.0.1:5984, got %s", client.BaseURL)
+	}
+	
+	// Perform ping ensuring context is active natively
+	err = client.Ping(context.Background())
+	if err != nil {
+		t.Logf("Ping fallback failed (expected if creds are arbitrary, checking struct integrity only): %v", err)
 	}
 }
 

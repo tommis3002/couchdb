@@ -179,4 +179,26 @@ viewResp, err := db.View(ctx, "my_ddoc", "by_relevance", viewOpts)
 - **Full-Text Search (`_search`)**
 - **Database Compaction (`_compact`)**
 
+## Configuration via Viper
+This SDK natively supports Viper, a widely used Go configuration tool. You can marshal your YAML or JSON configurations seamlessly:
+
+```yaml
+# config.yaml
+couchdb:
+  url: "http://127.0.0.1:5984"
+  username: "admin"
+  password: "password"
+```
+
+```go
+import "github.com/spf13/viper"
+
+viper.SetConfigName("config")
+viper.AddConfigPath(".")
+err := viper.ReadInConfig()
+
+// Isolate the CouchDB sub-tree and initialize!
+client, err := couchdb.NewClientFromViper(viper.Sub("couchdb"))
+```
+
 Note: Helper pointers like `couchdb.IntPtr` and `couchdb.BoolPtr` might need to be defined in your codebase if you want native dereferencing of option structs.
