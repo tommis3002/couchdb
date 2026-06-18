@@ -3,6 +3,7 @@ package couchdb
 import (
 	"context"
 	"fmt"
+	"net/http"
 	"os"
 	"testing"
 	"time"
@@ -75,6 +76,35 @@ func TestConfiguration_Viper(t *testing.T) {
 	err = client.Ping(context.Background())
 	if err != nil {
 		t.Logf("Ping fallback failed (expected if creds are arbitrary, checking struct integrity only): %v", err)
+	}
+}
+
+// Test SDK Interceptor support
+func TestClient_Interceptor(t *testing.T) {
+	client := getTestClient(t)
+	hit := false
+
+	// Define interceptor structurally mapping to the ping request
+	interceptor := func(req *http.Request, next http.RoundTripper) (*http.Response, error) {
+		hit = true
+		if req.URL.Path == "/" {
+			// e.g. Do something specifically when connecting to the root!
+			req.Header.Set("X-Custom-Interceptor", "Active")
+		}
+		
+		// pass execution to the downstream client gracefully
+		return next.RoundTrip(req)
+	}
+
+	client.AddInterceptor(interceptor)
+
+	// Fire basic action explicitly triggering the interceptor
+	err := client.Ping(context.Background())
+	if err != nil {
+		t.Fatalf("Ping failed during interceptor loop: %v", err)
+	}
+	if !hit {
+		t.Errorf("Interceptor was never executed!")
 	}
 }
 
